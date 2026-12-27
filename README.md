@@ -28,8 +28,8 @@
 在仓库根目录操作。需要 Python 3、curl 和现代浏览器。
 
 ```sh
-git clone https://github.com/0x2fce-ops/how-to-love-game.git
-cd how-to-love-game
+git clone https://github.com/0x2fce-ops/how-to-love-.git
+cd how-to-love-
 python3 preview.py
 ```
 
