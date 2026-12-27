@@ -1,10 +1,10 @@
-# How to Love · 我爱你
+# How to Love
 
 **如果朋友遇到了和你相似的事，你会对他说什么？**
 
 [在线试玩](https://how-to-love.pages.dev/) · [用示例信直接选角色](https://how-to-love.pages.dev/?demo=friends) · [本地运行](#本地运行)
 
-π客松参赛作品。无需注册，用手机或电脑浏览器即可体验。
+无需注册，用手机或电脑浏览器即可体验。
 
 ![实机画面，从左到右为拆信、选择角色、和年糕聊天](docs/game.jpg)
 
