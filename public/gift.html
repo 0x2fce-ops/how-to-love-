@@ -1,0 +1,154 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>给写信的你 · How to Love</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f8f4eb;color:#345851;text-align:center;font:15px/1.65 system-ui,sans-serif}main{width:min(94vw,900px);padding:24px 0}small{font:italic 19px Georgia;color:#827560}h1{font:600 clamp(23px,4vw,34px) 'Noto Serif CJK SC',serif;letter-spacing:.06em;margin:9px}p{margin:6px auto 15px;color:#756553}canvas{display:block;width:100%;height:clamp(300px,56svh,570px);border:7px solid #fffdf7;box-shadow:0 12px 35px #63482d20;border-radius:22px;touch-action:none;cursor:crosshair}button,input{border:1px solid #42685e52;color:inherit;background:transparent;font:inherit;border-radius:24px;padding:8px 16px;max-width:100%}button{cursor:pointer}nav,form:not([hidden]){display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 12px}form input{width:min(54vw,260px)}button:first-of-type{background:#386e65;color:white}a{color:#627b74;font-size:13px;text-underline-offset:4px}body:not(.rain) #listen{display:none}
+#giftBack{position:fixed;top:max(12px,env(safe-area-inset-top));left:16px;z-index:5;background:#fffaf0f2;color:#315f57;border:1px solid #396f6833;font:14px system-ui;min-height:40px;padding:9px 15px}
+@media(max-width:720px){main{padding-top:68px}}
+</style>
+<button type="button" id="giftBack">← 上一页</button><main><small>How to Love · A little gift</small><h1></h1><p id="tip"></p>
+<canvas tabindex="0" aria-label="互动明信片，点击或按回车互动"></canvas>
+<form hidden><input aria-label="愿望" maxlength="16" placeholder="写下愿望，仅在这页显示"><button>放飞</button></form>
+<nav><button id="reset">重新开始</button><button id="listen">听雨</button><button id="save">保存画面</button></nav>
+</main>
+<script>
+document.getElementById('giftBack').onclick=()=>{
+  if(parent!==window){parent.postMessage('close-local-gift',location.origin);return}
+  if(history.length>1){history.back();return}
+  window.close();
+  setTimeout(()=>location.replace('./'),250);
+};
+let clickAudio;
+document.addEventListener('click',()=>{
+  try{if(localStorage.getItem('howSound')==='off')return}catch{}
+  try{
+    const a=clickAudio??=new AudioContext();
+    if(a.state==='suspended')a.resume().catch(()=>{});
+    const t=a.currentTime;
+        // 柔和的木质轻点，单次起音
+        const b=a.createBuffer(1,Math.ceil(a.sampleRate*.085),a.sampleRate);
+        const data=b.getChannelData(0);
+        const hz=535+Math.random()*20;
+        for(let i=0;i<data.length;i++){
+          const x=i/a.sampleRate;
+          const phase=2*Math.PI*hz*(x+.0009*(1-Math.exp(-110*x)));
+          const attack=1-Math.exp(-1450*x);
+          data[i]=attack*(.115*Math.sin(phase)*Math.exp(-82*x)
+            +.044*Math.sin(phase*1.72)*Math.exp(-130*x)
+            +.018*Math.sin(phase*2.68)*Math.exp(-210*x));
+        }
+        const source=a.createBufferSource();
+        source.buffer=b;
+        source.connect(a.destination);
+        source.start(t);
+  }catch{}
+},true);
+
+const library={
+ garden:['一座会开花的花园','轻点草地，每一次尝试都会开出一朵花。','#ffe3bf','#f7f1d4'],
+ stars:['你的专属星座','在夜幕上点几颗星，让它们牵起手来。','#142840','#59688e'],
+ rain:['一扇听雨的窗','点一下「听雨」，再用手指抹开窗上的雾。','#678f9b','#cbdbd0'],
+ ink:['会跳舞的墨水','试着画一笔，让颜色沿八个方向绽开。','#f9edda','#fff8f1'],
+ lantern:['一盏寄愿的灯','把想说的话装进灯里，送到远方。','#182942','#a46860'],
+ pond:['一池小小的涟漪','轻点水面，等一等，看看小鱼往哪里游。','#588c89','#b9d7bc'],
+ sky:['云层背后的日出','向上拖动太阳，天就一点一点亮了。','#4d537a','#efa68c']
+};
+const key=Object.hasOwn(library,location.hash.slice(1))?location.hash.slice(1):'garden';
+const [title,hint,topColor,base]=library[key],find=q=>document.querySelector(q),c=find('canvas'),ctx=c.getContext('2d'),form=find('form');
+document.body.className=key;find('h1').textContent=title;find('#tip').textContent=hint;c.setAttribute('aria-label',hint+' 按回车也可以互动');
+form.hidden=key!=='lantern';
+const tau=Math.PI*2,colors=['#ffa78b','#fff6db','#df7680'],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,marks=[],time=0,down=false,light=.12,aim=.12,prev,step=0;
+function size(){W=c.clientWidth;H=c.clientHeight;const ratio=Math.min(2,devicePixelRatio);c.width=W*ratio;c.height=H*ratio;ctx.setTransform(ratio,0,0,ratio,0,0)}
+size();window.onresize=size;
+function oval(x,y,w,h,color,angle=0){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,tau);ctx.fill()}
+function line(x,y,u,v,col,width=1){ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function flower(x,y,r,col){
+ for(let i=0;i<6;i++){const a=tau*i/6;oval(x+Math.cos(a)*r,y+Math.sin(a)*r,r*.88,r*.6,col,a)}
+ oval(x,y,r*.62,r*.62,'#dd9444')
+}
+function touch(x,y,msg=''){
+ if(key==='sky'){aim=Math.max(0,Math.min(1,1-y/H));return}
+ const m={x:x/W,y:y/H,at:time,col:colors[step++%5],msg};
+ if(key==='ink')m.prev=prev;
+ marks.push(m);prev={x:m.x,y:m.y};
+ if(marks.length>(key==='ink'?2400:160))marks.shift()
+}
+function restart(){
+ marks=[];prev=null;aim=light=.12;step=0;
+ if(key==='garden'||key==='pond')for(let i=0;i<9;i++)touch((i+.42)*W/9,H*(.65+.22*Math.cos(i*3.5)));
+ if(key==='stars')for(let [x,y] of [[.25,.42],[.41,.34],[.53,.5],[.7,.24]])touch(x*W,y*H);
+ if(key==='lantern')touch(W*.46,H*.63,'平安');
+ if(key==='ink')for(let i=0;i<80;i++)touch(W/2+Math.sin(i*.08)*28+i,H/2+Math.cos(i*.08)*36);
+ prev=null
+}
+restart();
+function point(e){const box=c.getBoundingClientRect();touch(e.clientX-box.left-c.clientLeft,e.clientY-box.top-c.clientTop)}
+c.onpointerdown=e=>{down=true;prev=null;c.setPointerCapture(e.pointerId);point(e)};
+c.onpointermove=e=>{if(down&&['ink','sky','rain','pond'].includes(key))point(e)};
+c.onpointercancel=c.onpointerup=()=>{down=false;prev=null};
+c.onkeydown=e=>{if(e.key==='Enter'){prev=null;touch(W*(.15+.7*Math.random()),H*(.2+Math.random()*.58))}};
+form.onsubmit=e=>{e.preventDefault();touch(W*(.22+.56*Math.random()),H*.72,form.elements[0].value.trim()||'如愿');form.reset()};
+find('#reset').onclick=restart;
+find('#save').onclick=()=>{let a=document.createElement('a');a.download=title+'.png';a.href=c.toDataURL();a.click()};
+let audio,noise;
+find('#listen').onclick=async e=>{
+ const button=e.currentTarget;
+ if(noise){noise.stop();noise=null;button.textContent='听雨';return}
+ audio??=new AudioContext();await audio.resume();
+ const b=audio.createBuffer(1,4*audio.sampleRate,audio.sampleRate),d=b.getChannelData(0);
+ let last=0;for(let i=0;i<d.length;i++){last=.86*last+(Math.random()-.5)*.04;d[i]=last+.013*(Math.random()-.5)}
+ noise=audio.createBufferSource();noise.buffer=b;noise.loop=true;noise.connect(audio.destination);noise.start();button.textContent='静音'
+};
+const seeds=Array.from({length:125},()=>[Math.random(),Math.random(),Math.random()]);
+function frame(t){
+ time=t/1000;const clock=reduced?0:time;
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,topColor);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(['stars','lantern','sky'].includes(key))for(const [x,y,z] of seeds)oval(x*W,y*H,z*1.65,z*1.65,'rgba(255,245,201,'+(.63+.35*Math.sin(clock+z*44))+')');
+ if(key==='sky'){
+  light+=(aim-light)*(reduced?1:.08);ctx.globalAlpha=light;ctx.fillStyle='#ffdcad';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  for(let k=3;k>0;k--)oval(.5*W,H*(.83-.7*light),k*46,k*46,k===1?'#fff2bf':'#ffe0a555');
+  for(let i=0;i<6;i++){let x=(i*193+clock*9)%(W+270)-135,y=H*(.2+i*.096);oval(x,y,110,10,'#fffaf252');oval(x+30,y-7,35,13,'#fffaf252')}
+ }
+ if(['garden','sky','rain'].includes(key)){
+  if(key==='garden')oval(W*.78,H*.2,39,39,'#fffcdb');
+  for(let i=0;i<3;i++)oval(i%2?W:0,H*(1.05+i*.12),W*1.21,H*(key==='sky'?.34:.57),['#bbcead'][i]);
+ }
+ if(key==='rain'){
+  const mist=window.mistLayer??=document.createElement('canvas');
+  if(mist.width!==W||mist.height!==H){mist.width=W;mist.height=H}
+  const fog=mist.getContext('2d');fog.clearRect(0,0,W,H);fog.fillStyle='#dbe6eabd';fog.fillRect(0,0,W,H);
+  fog.globalCompositeOperation='destination-out';fog.fillStyle='black';
+  for(const m of marks){fog.beginPath();fog.arc(m.x*W,m.y*H,30,0,tau);fog.fill()}
+  fog.globalCompositeOperation='source-over';ctx.drawImage(mist,0,0);
+  for(let [x,y,z] of seeds){const v=((y+clock*(.14+z*.7))%1)*H;line(x*W,v,x*W-3,v+12*z,'#fffefaad',1.7)}
+  ctx.fillStyle='#80624a';ctx.fillRect(0,H-19,W,19);ctx.fillRect(W*.78,0,9,H);
+  oval(.22*W,H-26,34,8,'#fff3df');ctx.fillStyle='#d18472';ctx.fillRect(.22*W-24,H-68,48,42);oval(.22*W,H-68,24,6,'#8b5247')
+ }
+ if(key==='pond'){
+  for(let i=0;i<7;i++){let x=W*(.5+.43*Math.sin(i*21+clock*.26)),y=H*(.54+.32*Math.cos(i*47+clock*.52));
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(-Math.sin(i*47+clock*.52),Math.cos(i*21+clock*.26)));oval(0,0,24,9,i%2?'#f8ead3':'#f7a568');oval(-23,-4,11,4,'#ffc893',.5);oval(-23,4,11,4,'#ffc893',-.5);oval(14,0,2,2,'#595047');ctx.restore()}
+  for(const [x,y] of [[.08,.1],[.23,.2],[.89,.78],[.97,.91]]){oval(W*x,H*y,51,33,'#4d8272');flower(W*x,H*y,11,'#ffc8bf')}
+ }
+ for(let i=0;i<marks.length;i++){
+  const m=marks[i],x=m.x*W,y=m.y*H,age=Math.max(0,time-m.at),scale=reduced?1:Math.min(1,age*2+.02);
+  if(key==='garden'){
+   const u=x+Math.sin(clock+i)*3;line(x,H,u,y,'#487b60',2);oval(x+9,y+35,16,6,'#5e936d',-.6);oval(x-10,y+56,16,6,'#477961',.65);flower(u,y,(9+i%6)*scale,m.col)
+  }else if(key==='pond'&&age<4){
+   for(let j=1;j<=3;j++){ctx.beginPath();ctx.ellipse(x,y,age*45+j*10,age*27+j*6,0,0,tau);ctx.strokeStyle='rgba(255,255,255,'+(.7-age*.17)+')';ctx.stroke()}
+  }else if(key==='stars'){
+   if(i)line(marks[i-1].x*W,marks[i-1].y*H,x,y,'#fff1c670',1.6);
+   oval(x,y,16,16,'#ffd98533');oval(x,y,5,5,'#fff6c6');line(x-10,y,x+10,y,'#fff6c6');line(x,y-10,x,y+10,'#fff6c6')
+  }else if(key==='ink'){
+   ctx.save();ctx.translate(W/2,H/2);ctx.globalAlpha=.57;
+   for(let j=0;j<8;j++){ctx.rotate(tau/8);if(m.prev)line((m.prev.x-.5)*W,(m.prev.y-.5)*H,x-W/2,y-H/2,['#427f87'][Math.floor(i/50)%3],2.8);oval(x-W/2,y-H/2,2,2,'#366b64')}
+   ctx.restore()
+  }else if(key==='lantern'){
+   const v=reduced?Math.min(y,H-80):((y+150-age*18)%(H+250)+H+250)%(H+250)-120,u=Math.min(W-62,Math.max(62,x+Math.sin(clock+i)*8));
+   oval(u,v,60,67,'#ffb05f24');oval(u,v,35,44,'#ffab63');oval(u,v,22,44,'#ffce7d');
+   ctx.fillStyle='#8c4330';ctx.fillRect(u-16,v-44,32,6);ctx.fillRect(u-16,v+38,32,6);
+   ctx.textAlign='center';ctx.font='16px serif';ctx.fillStyle='#fff4ce';ctx.fillText(m.msg||'如愿',u,v+68,Math.min(210,W*.4,2*Math.min(u,W-u)-5))
+  }
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
